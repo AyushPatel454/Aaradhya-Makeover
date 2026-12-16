@@ -108,7 +108,23 @@ function displayAppointments() {
         const statusClass = status === "Confirmed" ? "status-confirmed" : status === "Cancelled" ? "status-cancelled" : "status-pending";
         const row = document.createElement("tr");
         const cell = value => escapeHTML(value || "—");
-        row.innerHTML = `<td><strong>${cell(a.customer || "Customer")}</strong></td><td>${cell(a.service)}</td><td>${cell(a.date)}</td><td>${cell(a.time)}</td><td>${cell(a.phone)}</td><td><span class="status ${statusClass}">${cell(status)}</span></td><td><div class="action-buttons">${status !== "Confirmed" ? `<button class="action-button confirm-button" data-action="confirm">Confirm</button>` : ""}${status !== "Cancelled" ? `<button class="action-button cancel-button" data-action="cancel">Cancel</button>` : ""}${status === "Confirmed" && a.phone ? `<button class="action-button whatsapp-button" data-action="whatsapp">WhatsApp</button>` : ""}<button class="action-button delete-button" data-action="delete">Delete</button></div></td>`;
+        row.innerHTML = `
+        <td><strong>${cell(a.customer || "Customer")}</strong></td>
+        <td>${cell(a.service)}</td>
+        <td>${formatAppointmentDate(a.date)}</td>
+        <td>${cell(a.phone)}</td>
+        <td>${cell(a.notes)}</td>
+        <td><span class="status ${statusClass}">${cell(status)}</span></td>
+        <td>
+            <div class="action-buttons">${status !== "Confirmed" ? `<button
+                    class="action-button confirm-button" data-action="confirm">Confirm</button>` :
+                ""}${status !== "Cancelled" ? `<button class="action-button cancel-button"
+                    data-action="cancel">Cancel</button>` : ""}${status === "Confirmed" && a.phone ?
+                `<button class="action-button whatsapp-button"
+                    data-action="whatsapp">WhatsApp</button>` : ""}<button
+                    class="action-button delete-button" data-action="delete">Delete</button></div>
+        </td>
+        `;
         row.querySelectorAll("button[data-action]").forEach(button => button.addEventListener("click", () => {
             const action = button.dataset.action;
             if (action === "confirm") confirmAppointment(a.id);
