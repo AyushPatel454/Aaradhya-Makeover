@@ -125,12 +125,82 @@ async function deleteAppointment(id) {
     const a = appointments.find(item => String(item.id) === String(id));
     if (a && confirm(`Delete the appointment for ${a.customer || "this customer"}?`)) await deleteAppointmentFromServer(id);
 }
+function getAppointmentServiceName(appointment) {
+    const savedService = String(appointment.service || "").trim();
+
+    if (savedService && savedService.toLowerCase() !== "selected-services") {
+        return savedService;
+    }
+
+    // Older bookings saved the real selected service names in the notes field.
+    const notes = String(appointment.notes || "");
+    const match = notes.match(/Selected services:\s*([^\r\n]+)/i);
+
+    return match && match[1].trim()
+        ? match[1].trim()
+        : "Selected beauty services";
+}
+
+function formatAppointmentDate(dateValue) {
+    const value = String(dateValue || "").trim();
+    const match = value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+
+    if (!match) return value || "To be confirmed";
+
+    const date = new Date(
+        Number(match[1]),
+        Number(match[2]) - 1,
+        Number(match[3])
+    );
+
+    return date.toLocaleDateString("en-IN", {
+        day: "numeric",
+        month: "long",
+        year: "numeric"
+    });
+}
+
 function sendWhatsAppConfirmation(id) {
-    const a = appointments.find(item => String(item.id) === String(id)); if (!a?.phone) return alert("No phone number is available.");
-    let phone = String(a.phone).replace(/\D/g, ""); if (phone.length === 10) phone = "91" + phone;
-    if (phone.length !== 12 || !phone.startsWith("91")) return alert("Please check the customer's Indian mobile number.");
-    const message = `Hello ${a.customer || "Customer"}! ✨\n\nYour appointment at Aaradhya Makeover has been CONFIRMED. 💖\n\nService: ${a.service || "Beauty Service"}\nDate: ${a.date || "your selected date"}\n\nWe look forward to welcoming you! 🌸\n\nAaradhya Makeover`;
-    window.open(`https://wa.me/${phone}?text=${encodeURIComponent(message)}`, "_blank", "noopener");
+    const a = appointments.find(item => String(item.id) === String(id));
+
+    if (!a?.phone) {
+        return alert("No phone number is available.");
+    }
+
+    let phone = String(a.phone).replace(/\D/g, "");
+    if (phone.length === 10) phone = "91" + phone;
+
+    if (phone.length !== 12 || !phone.startsWith("91")) {
+        return alert("Please check the customer's Indian mobile number.");
+    }
+
+    const customerName = String(a.customer || "Customer").trim();
+    const serviceName = getAppointmentServiceName(a);
+    const appointmentDate = formatAppointmentDate(a.date);
+
+    const message = `Hello ${customerName},
+
+Good news! Your appointment at Aaradhya Makeover has been CONFIRMED.
+
+APPOINTMENT DETAILS
+------------------------------
+Name: ${customerName}
+Service: ${serviceName}
+Date: ${appointmentDate}
+------------------------------
+
+We are delighted to welcome you!
+
+Thank you for choosing Aaradhya Makeover. We look forward to making your visit special.
+
+Warm Regards,
+Team Aaradhya Makeover`;
+
+    const whatsappURL =
+        "https://wa.me/" + phone +
+        "?text=" + encodeURIComponent(message);
+
+    window.open(whatsappURL, "_blank");
 }
 function updateStatistics() {
     const today = new Date(); const todayString = formatDateForComparison(today);
