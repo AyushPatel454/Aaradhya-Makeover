@@ -11,7 +11,17 @@ const firebaseConfig = {
     messagingSenderId: "199559081427",
     appId: "1:199559081427:web:39c232a7d211478c9c1326"
 };
-const ADMIN_EMAIL = "aayushp454@gmail.com";
+const ADMIN_EMAILS = [
+    "aayushp454@gmail.com",
+    "admin2@gmail.com",
+    "aayushpatel25190@gmail.com"
+];
+
+function isAdminEmail(user) {
+    return user &&
+        user.emailVerified &&
+        ADMIN_EMAILS.includes(user.email.toLowerCase());
+}
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
@@ -49,10 +59,12 @@ document.getElementById("adminLogout")?.addEventListener("click", async () => {
     showLogin();
 });
 
-onAuthStateChanged(auth, user => {
+onAuthStateChanged(auth, async user => {
     if (!user) return showLogin();
-    if ((user.email || "").toLowerCase() !== ADMIN_EMAIL || !user.emailVerified) {
-        signOut(auth).finally(() => showLogin(`Access denied. Sign in using ${ADMIN_EMAIL}.`));
+    if (!isAdminEmail(user)) {
+        alert("Access denied. You are not an authorized administrator.");
+        await signOut(auth);
+        showLogin("Access denied. You are not an authorized administrator.");
         return;
     }
     showDashboard();

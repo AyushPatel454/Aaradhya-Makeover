@@ -3,8 +3,12 @@ service cloud.firestore {
   match /databases/{database}/documents {
     function isAdmin() {
       return request.auth != null
-        && request.auth.token.email == 'aayushp454@gmail.com'
-        && request.auth.token.email_verified == true;
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in [
+          "aayushp454@gmail.com",
+          "aaritkumararya@gmail.com",
+          "aayushpatel25190@gmail.com"
+        ];
     }
     match /appointments/{appointmentId} {
       allow read, update, delete: if isAdmin();
