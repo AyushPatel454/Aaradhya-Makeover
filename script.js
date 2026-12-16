@@ -85,16 +85,18 @@ onAuthStateChanged(auth, (user) => {
     }
 });
 
+const logout = async () => {
+    try {
+        console.log("Attempting logout...");
+        await signOut(auth);
+    } catch (error) {
+        console.error("Logout failed:", error);
+    }
+};
+
 // 6. Logout
 document.getElementById("logoutButton")
-    .addEventListener("click", async () => {
-        try {
-            console.log("Attempting logout...");
-            await signOut(auth);
-        } catch (error) {
-            console.error("Logout failed:", error);
-        }
-    });
+    .addEventListener("click", logout);
 
 
 /* =========================================
@@ -690,7 +692,7 @@ if (footerLogout) {
 
     footerLogout.addEventListener(
         "click",
-        logoutUser
+        logout
     );
 }
 
