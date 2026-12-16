@@ -1392,59 +1392,16 @@
                 Your Beauty, Our Passion
             </p>
 
-            <form id="loginForm">
+            <div style="display:flex;justify-content:center;align-items:center;flex-direction:column;gap:12px;">
+                <button id="google-login" type="button" class="gold-button">
+                    Continue with Google
+                </button>
+                <p id="loginMessage" class="login-message" role="status" aria-live="polite"></p>
+            </div>
 
-                <div class="input-group">
-
-                    <label for="username">
-                        Username
-                    </label>
-
-                    <input type="text" id="username" placeholder="Enter username" required>
-
-                </div>
-
-
-                <div class="input-group">
-
-                    <label for="surname">
-                        Surname
-                    </label>
-
-                    <input type="text" id="surname" placeholder="Enter surname" required>
-
-                </div>
-
-
-                <div class="input-group">
-
-                    <label for="password">
-                        Password
-                    </label>
-
-                    <input type="password" id="password" placeholder="Enter password" required>
-
-                </div>
-
-                <div style="display: flex; justify-content: center; 
-                    align-items: center; flex-wrap: wrap; flex-direction: column; 
-                    gap: 10px;">
-                    <button type="submit" class="gold-button">
-                        Enter Website
-                    </button>
-                    <p>
-                        OR
-                    </p>
-
-                    <button id="google-login" type="button" class="gold-button">
-                        Login with Google
-                    </button>
-                </div>
-
-
-                <p id="loginMessage" class="login-message"></p>
-
-            </form>
+            <a href="admin.html" class="back-to-website">
+                Administrator Login
+            </a>
 
         </div>
 

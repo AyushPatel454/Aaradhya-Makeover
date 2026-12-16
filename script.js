@@ -5,13 +5,12 @@
 // Import the functions you need from the SDKs you need
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 import {
-    getAuth,
-    GoogleAuthProvider,
-    signInWithPopup,
-    onAuthStateChanged,
-    signOut
-} from
-    "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+    getAuth, GoogleAuthProvider, signInWithPopup,
+    onAuthStateChanged, signOut
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+import {
+    getFirestore, collection, addDoc, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
 // TODO: Add SDKs for Firebase products that you want to use
 // https://firebase.google.com/docs/web/setup#available-libraries
@@ -29,6 +28,7 @@ const firebaseConfig = {
 // Initialize Firebase
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
+const db = getFirestore(app);
 console.log('Firebase initialized successfully!');
 
 /* =========================================
@@ -37,47 +37,40 @@ console.log('Firebase initialized successfully!');
 
 const loginScreen = document.getElementById("loginScreen");
 const website = document.getElementById("website");
-const loginForm = document.getElementById("loginForm");
 const loginMessage = document.getElementById("loginMessage");
 
 const welcomeScreen = document.getElementById("welcomeScreen");
 const welcomeUser = document.getElementById("welcomeUser");
 
 
-/*
-   ANY USERNAME IS ALLOWED
-
-   PASSWORD IS FIXED
-*/
-const PASSWORD = "makeover";
-
-// 3. Google provider
+// Google is the only customer sign-in method.
 const provider = new GoogleAuthProvider();
+provider.setCustomParameters({ prompt: "select_account" });
 
-// 4. Google login
-document.getElementById("google-login")
-    .addEventListener("click", async () => {
+const googleLoginButton = document.getElementById("google-login");
+if (googleLoginButton) {
+    googleLoginButton.addEventListener("click", async () => {
         try {
-            console.log("Attempting Google login...");
+            if (loginMessage) loginMessage.textContent = "Opening Google sign-in...";
             await signInWithPopup(auth, provider);
+            if (loginMessage) loginMessage.textContent = "";
         } catch (error) {
-            console.error("Login failed:", error);
-            alert(error.message);
+            console.error("Google sign-in failed:", error);
+            if (loginMessage) loginMessage.textContent =
+                error.code === "auth/popup-closed-by-user"
+                    ? "Sign-in was cancelled. Please try again."
+                    : "Google sign-in failed. Please try again.";
         }
     });
+}
 
-// 5. Monitor authentication state
 onAuthStateChanged(auth, (user) => {
     if (user) {
-        console.log("User logged in:", user);
-        // Save user name, email and photo URL to local storage
-        localStorage.setItem("userName", user.displayName || "User");
+        localStorage.setItem("userName", user.displayName || "Customer");
         localStorage.setItem("userEmail", user.email || "");
         localStorage.setItem("userPhotoURL", user.photoURL || "");
-        showWebsite(true);
+        showWebsite(false);
     } else {
-        console.log("No user logged in.");
-        // Clear local storage
         localStorage.removeItem("userName");
         localStorage.removeItem("userEmail");
         localStorage.removeItem("userPhotoURL");
@@ -86,18 +79,12 @@ onAuthStateChanged(auth, (user) => {
 });
 
 const logout = async () => {
-    try {
-        console.log("Attempting logout...");
-        await signOut(auth);
-    } catch (error) {
-        console.error("Logout failed:", error);
-    }
+    try { await signOut(auth); }
+    catch (error) { console.error("Logout failed:", error); }
 };
 
-// 6. Logout
-document.getElementById("logoutButton")
-    .addEventListener("click", logout);
-
+const primaryLogoutButton = document.getElementById("logoutButton");
+if (primaryLogoutButton) primaryLogoutButton.addEventListener("click", logout);
 
 /* =========================================
    ACCOUNT DATA
@@ -110,31 +97,9 @@ function getUserData() {
     return { userName, userEmail, userPhotoURL };
 }
 
-function getClientUsername() {
-    return sessionStorage.getItem("aaradhyaUsername") || "User";
-}
-
-function getClientSurname() {
-    return sessionStorage.getItem("aaradhyaSurname") || "";
-}
-
-
-/* =========================================
-   ACCOUNT INITIALS
-========================================= */
-
 function getClientInitials() {
-
-    const username = getClientUsername().trim();
-    const surname = getClientSurname().trim();
-
-    const firstLetter =
-        username.charAt(0).toUpperCase();
-
-    const secondLetter =
-        surname.charAt(0).toUpperCase();
-
-    return firstLetter + secondLetter;
+    const name = (getUserData().userName || "Customer").trim();
+    return name.split(/\s+/).slice(0, 2).map(part => part.charAt(0).toUpperCase()).join("") || "C";
 }
 
 
@@ -169,11 +134,8 @@ function updateAccountUI() {
         return;
     }
 
-    const username = getUserData().userName ||
-        getClientUsername();
-
-    const surname =
-        getClientSurname();
+    const username = getUserData().userName || "Customer";
+    const surname = getUserData().userEmail || "";
 
     const initials =
         getClientInitials();
@@ -201,7 +163,7 @@ function updateAccountUI() {
 
     if (popupSurname) {
         popupSurname.textContent =
-            getUserData()?.userEmail || "Email Not provided";
+            getUserData().userEmail || "Email not available";
     }
 
     if (popupInitials) {
@@ -368,10 +330,6 @@ function playWelcomeAnimation() {
     }
 
 
-    const savedUsername =
-        getClientUsername();
-
-
     if (welcomeUser) {
 
         welcomeUser.textContent =
@@ -465,237 +423,13 @@ function showWebsite(playAnimation) {
 
 
 /* =========================================
-   LOGIN FORM
-========================================= */
-
-if (loginForm) {
-
-    loginForm.addEventListener(
-        "submit",
-        function (event) {
-
-            event.preventDefault();
-
-
-            const usernameInput =
-                document.getElementById(
-                    "username"
-                );
-
-            const surnameInput =
-                document.getElementById(
-                    "surname"
-                );
-
-            const passwordInput =
-                document.getElementById(
-                    "password"
-                );
-
-
-            const username =
-                usernameInput
-                    ? usernameInput.value.trim()
-                    : "";
-
-
-            const surname =
-                surnameInput
-                    ? surnameInput.value.trim()
-                    : "";
-
-
-            const password =
-                passwordInput
-                    ? passwordInput.value
-                    : "";
-
-
-            /* =================================
-               VALIDATION
-            ================================= */
-
-            if (!username) {
-
-                if (loginMessage) {
-
-                    loginMessage.textContent =
-                        "Please enter your username.";
-                }
-
-                return;
-            }
-
-
-            if (!surname) {
-
-                if (loginMessage) {
-
-                    loginMessage.textContent =
-                        "Please enter your surname.";
-                }
-
-                return;
-            }
-
-
-            if (password !== PASSWORD) {
-
-                if (loginMessage) {
-
-                    loginMessage.textContent =
-                        "Incorrect password.";
-                }
-
-                return;
-            }
-
-
-            /* =================================
-               SAVE CLIENT ACCOUNT
-            ================================= */
-
-            sessionStorage.setItem(
-                "aaradhyaLoggedIn",
-                "true"
-            );
-
-            sessionStorage.setItem(
-                "aaradhyaUsername",
-                username
-            );
-
-            sessionStorage.setItem(
-                "aaradhyaSurname",
-                surname
-            );
-
-
-            if (loginMessage) {
-
-                loginMessage.textContent =
-                    "";
-            }
-
-
-            updateAccountUI();
-
-            showWebsite(true);
-        }
-    );
-}
-
-
-/* =========================================
-   CHECK LOGIN
+   AUTHENTICATED CUSTOMER SESSION
 ========================================= */
 
 function checkLogin() {
-
-    const loggedIn =
-        sessionStorage.getItem(
-            "aaradhyaLoggedIn"
-        );
-
-
-    if (loggedIn === "true") {
-
-        showWebsite(false);
-
-    } else {
-
-        showLogin();
-    }
+    if (auth.currentUser) showWebsite(false);
+    else showLogin();
 }
-
-
-/* =========================================
-   LOGOUT
-========================================= */
-
-function logoutUser() {
-
-    sessionStorage.removeItem(
-        "aaradhyaLoggedIn"
-    );
-
-    sessionStorage.removeItem(
-        "aaradhyaUsername"
-    );
-
-    sessionStorage.removeItem(
-        "aaradhyaSurname"
-    );
-
-
-    showLogin();
-
-
-    const usernameInput =
-        document.getElementById(
-            "username"
-        );
-
-    const surnameInput =
-        document.getElementById(
-            "surname"
-        );
-
-    const passwordInput =
-        document.getElementById(
-            "password"
-        );
-
-
-    if (usernameInput) {
-        usernameInput.value = "";
-    }
-
-    if (surnameInput) {
-        surnameInput.value = "";
-    }
-
-    if (passwordInput) {
-        passwordInput.value = "";
-    }
-
-
-    window.scrollTo({
-        top: 0,
-        behavior: "smooth"
-    });
-}
-
-
-const logoutButton =
-    document.getElementById(
-        "logoutButton"
-    );
-
-
-if (logoutButton) {
-
-    logoutButton.addEventListener(
-        "click",
-        logoutUser
-    );
-}
-
-
-const footerLogout =
-    document.getElementById(
-        "footerLogout"
-    );
-
-
-if (footerLogout) {
-
-    footerLogout.addEventListener(
-        "click",
-        logout
-    );
-}
-
 
 /* =========================================
    SMOOTH NAVIGATION
@@ -934,10 +668,6 @@ const formMessage =
     );
 
 
-const API_URL =
-    "http://localhost:3000/api/appointments";
-
-
 if (appointmentForm) {
 
     appointmentForm.addEventListener(
@@ -1063,9 +793,6 @@ if (appointmentForm) {
 
             const appointment = {
 
-                id:
-                    Date.now().toString(),
-
                 customer:
                     name,
 
@@ -1087,8 +814,9 @@ if (appointmentForm) {
                 status:
                     "Pending",
 
-                createdAt:
-                    new Date().toISOString()
+                uid: auth.currentUser?.uid,
+                customerEmail: auth.currentUser?.email || "",
+                createdAt: serverTimestamp()
             };
 
 
@@ -1101,39 +829,21 @@ if (appointmentForm) {
                 }
 
 
-                const response =
-                    await fetch(
-                        API_URL,
-                        {
-                            method: "POST",
+                const currentUser = auth.currentUser;
+                if (!currentUser) throw new Error("Please sign in with Google before booking.");
 
-                            headers: {
-                                "Content-Type":
-                                    "application/json"
-                            },
-
-                            body:
-                                JSON.stringify(
-                                    appointment
-                                )
-                        }
-                    );
-
-
-                const data =
-                    await response.json();
-
-
-                if (
-                    !response.ok ||
-                    !data.success
-                ) {
-
-                    throw new Error(
-                        data.message ||
-                        "Could not submit appointment."
-                    );
-                }
+                await addDoc(collection(db, "appointments"), {
+                    customer: appointment.customer,
+                    service: appointment.service,
+                    date: appointment.date,
+                    time: appointment.time,
+                    phone: appointment.phone,
+                    notes: appointment.notes,
+                    status: "Pending",
+                    uid: currentUser.uid,
+                    customerEmail: currentUser.email || "",
+                    createdAt: serverTimestamp()
+                });
 
 
                 if (formMessage) {
@@ -1159,7 +869,9 @@ if (appointmentForm) {
                 if (formMessage) {
 
                     formMessage.textContent =
-                        "We could not send your appointment. Please make sure the appointment server is running and try again.";
+                        error.code === "permission-denied"
+                            ? "Your booking could not be saved. Please sign in again and retry."
+                            : "We could not send your appointment. Please check your connection and try again.";
                 }
             }
         }
