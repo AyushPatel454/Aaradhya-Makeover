@@ -4,6 +4,15 @@
 ========================================= */
 // Import the functions you need from the SDKs you need
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import {
+    getAuth,
+    GoogleAuthProvider,
+    signInWithPopup,
+    onAuthStateChanged,
+    signOut
+} from
+    "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+
 // TODO: Add SDKs for Firebase products that you want to use
 // https://firebase.google.com/docs/web/setup#available-libraries
 
@@ -19,6 +28,7 @@ const firebaseConfig = {
 
 // Initialize Firebase
 const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
 console.log('Firebase initialized successfully!');
 
 /* =========================================
@@ -41,10 +51,62 @@ const welcomeUser = document.getElementById("welcomeUser");
 */
 const PASSWORD = "makeover";
 
+// 3. Google provider
+const provider = new GoogleAuthProvider();
+
+// 4. Google login
+document.getElementById("google-login")
+    .addEventListener("click", async () => {
+        try {
+            console.log("Attempting Google login...");
+            await signInWithPopup(auth, provider);
+        } catch (error) {
+            console.error("Login failed:", error);
+            alert(error.message);
+        }
+    });
+
+// 5. Monitor authentication state
+onAuthStateChanged(auth, (user) => {
+    if (user) {
+        console.log("User logged in:", user);
+        // Save user name, email and photo URL to local storage
+        localStorage.setItem("userName", user.displayName || "User");
+        localStorage.setItem("userEmail", user.email || "");
+        localStorage.setItem("userPhotoURL", user.photoURL || "");
+        showWebsite(true);
+    } else {
+        console.log("No user logged in.");
+        // Clear local storage
+        localStorage.removeItem("userName");
+        localStorage.removeItem("userEmail");
+        localStorage.removeItem("userPhotoURL");
+        showLogin();
+    }
+});
+
+// 6. Logout
+document.getElementById("logoutButton")
+    .addEventListener("click", async () => {
+        try {
+            console.log("Attempting logout...");
+            await signOut(auth);
+        } catch (error) {
+            console.error("Logout failed:", error);
+        }
+    });
+
 
 /* =========================================
    ACCOUNT DATA
 ========================================= */
+
+function getUserData() {
+    const userName = localStorage.getItem("userName") || "User";
+    const userEmail = localStorage.getItem("userEmail") || "";
+    const userPhotoURL = localStorage.getItem("userPhotoURL") || "";
+    return { userName, userEmail, userPhotoURL };
+}
 
 function getClientUsername() {
     return sessionStorage.getItem("aaradhyaUsername") || "User";
@@ -105,7 +167,7 @@ function updateAccountUI() {
         return;
     }
 
-    const username =
+    const username = getUserData().userName ||
         getClientUsername();
 
     const surname =
@@ -137,7 +199,7 @@ function updateAccountUI() {
 
     if (popupSurname) {
         popupSurname.textContent =
-            surname || "Not provided";
+            getUserData()?.userEmail || "Email Not provided";
     }
 
     if (popupInitials) {
@@ -311,7 +373,7 @@ function playWelcomeAnimation() {
     if (welcomeUser) {
 
         welcomeUser.textContent =
-            "Welcome " + savedUsername;
+            "Welcome " + getUserData().userName + "!";
     }
 
 
