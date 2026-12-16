@@ -2,7 +2,24 @@
    AARADHYA MAKEOVER
    CUSTOMER WEBSITE SCRIPT
 ========================================= */
+// Import the functions you need from the SDKs you need
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+// TODO: Add SDKs for Firebase products that you want to use
+// https://firebase.google.com/docs/web/setup#available-libraries
 
+// Your web app's Firebase configuration
+const firebaseConfig = {
+    apiKey: "AIzaSyAkKmc7y-DFcTn_19t8Fb_PN5KpZgk8bqg",
+    authDomain: "aaradhya-makeover.firebaseapp.com",
+    projectId: "aaradhya-makeover",
+    storageBucket: "aaradhya-makeover.firebasestorage.app",
+    messagingSenderId: "199559081427",
+    appId: "1:199559081427:web:39c232a7d211478c9c1326"
+};
+
+// Initialize Firebase
+const app = initializeApp(firebaseConfig);
+console.log('Firebase initialized successfully!');
 
 /* =========================================
    LOGIN
