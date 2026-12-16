@@ -69,7 +69,7 @@ onAuthStateChanged(auth, (user) => {
         localStorage.setItem("userName", user.displayName || "Customer");
         localStorage.setItem("userEmail", user.email || "");
         localStorage.setItem("userPhotoURL", user.photoURL || "");
-        showWebsite(false);
+        showWebsite(true);
     } else {
         localStorage.removeItem("userName");
         localStorage.removeItem("userEmail");
@@ -427,7 +427,7 @@ function showWebsite(playAnimation) {
 ========================================= */
 
 function checkLogin() {
-    if (auth.currentUser) showWebsite(false);
+    if (auth.currentUser) showWebsite(true);
     else showLogin();
 }
 
